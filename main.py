@@ -1,154 +1,129 @@
 import json
-import textwrap
-from secrets import choice
-from nodes import JsonList, JsonObject, JsonString, JsonDelimeter
-# txt = '''
-#    {
-#    "hello": "world
-#    }
-# '''
-txt = '''
+from validation import validate_object, validate_list
+
+def get_children(txt, start, operand, data, opening=None):
+    data = data
+    num = 0
+    closed  = False
+    
+    if not opening:
+        for i in txt[start+1:len(txt)]:
+            num+=1
+            if i == operand:
+                closed = True
+                num+=1
+                break
+            data+=i
+    else:
+        not_this_one = 0
+        if start+1 == len(txt):
+            return data, 1
+        for i in txt[start+1:]:
+            num+=1
+            if i == opening:
+                not_this_one += 1
+            if i == operand and not_this_one == 0:
+                # data+=i
+                closed = True
+                num+=1
+                break
+            else:
+                if i == operand and not_this_one:
+                    not_this_one-=1
+            data+=i
+            
+    if not closed:
+        raise Exception((f'{operand}  Not Closed {data}'))
+    else:
+        # data = data[0:-1]
+        pass
+    return data, num
+
+
+def get_string_data(txt, start):
+    data = ''
+    if start+1 == len(txt):
+        return data, 1
+    data, num = get_children(txt=txt, start=start, operand='"', data=data)
+    return data,num
+
+def get_list(txt, start):
+    data = ''
+    num = 0
+
+    data, num = get_children(txt=txt, start=start, operand=']', data=data, opening='[')
+    
+    data = main(data, 'get list')
+    data = validate_list(data)
+
+    return data,num
+
+def get_object(txt, start):
+    data = ''
+    num = 0
+    data,num = get_children(txt=txt, start=start, operand='}', data=data, opening='{')
+    if data:
+        data = main(data, called='get object')
+    else:
+        data = {}
+    # validate and convert to dict
+    data = validate_object(data)
+    return data, num
+
+
+
+def main(txt :str, called = None):
+    start = 0
+    delimeter = [',',':','EOF']
+    tokens = []
+    txt = ' '.join(txt.split())
+    while True:
+        try:
+            char = txt[start]
+            if char.isspace():
+                start+=1
+                continue
+            elif char in delimeter:
+                start+=1
+                tokens.append(char)
+                continue
+            elif char == '{':
+                data,num = get_object(txt, start)
+                tokens.append(data)
+                start+=num
+                continue
+            elif char == '[':
+                data,num = get_list(txt, start)
+                tokens.append(data)
+                start+=num
+                continue
+            elif char == '"':
+                data, num = get_string_data(txt, start)
+                tokens.append(data)
+                start+=num
+                continue
+            elif char == '}':
+                start+=1
+                continue
+            elif char == ']':
+                start+=1
+                continue
+            start+=1
+
+        except IndexError as e:
+            # print('ended', e)
+            break
+    return tokens
+if __name__ == '__main__':
+    txt = '''
 {
- "4": {
-     "title": "example glossary",
-     "GlossDiv": {
-         "title": "S",
-         "GlossList": {
-             "GlossEntry": {
-                 "ID": "SGML",
-                 "SortAs": "SGML",
-                 "GlossTerm": "Standard Generalized Markup Language",
-                 "Acronym": "SGML",
-                 "Abbrev": "ISO 8879:1986",
-                 "GlossDef": {
-                     "para": "A meta-markup language, used to create markup languages such as DocBook.",
-                     "GlossSeeAlso": ["GML", "XML"]
-                 },
-                 "GlossSee": "markup"
-             }
-         }
-     }
- 
+  "result":
+    [
+    {"message": "Hello, Domingo!","name": {"first": "Ila"}}
+    ],
+   "new data": "hello world"
 }
 '''
-
-
-class JsonParser:
-    def __init__(self):
-        self.current_str = False
-        self.tag = None
-        self.data = ''
-        self.current = None
-        self.tag_objects = {
-            '{': JsonObject,
-            '[': JsonList,
-            '"': JsonString,
-            'deli':JsonDelimeter
-        }
-        self.tree = []
-        # self.prev = None
-
-    def loads(self, text):
-        text = textwrap.dedent(text)
-        for char in text:
-            if char.isspace():
-                if self.current_str:
-                    pass
-                else:
-                    continue
-            if char in ['{','"','[']:
-                self.tag = char
-                if char == '"':
-                    if self.current_str:
-                        self.handle_end()
-                        continue
-                    else:
-                        self.handle_start()
-                        self.current_str = True
-                        continue
-                self.handle_start()
-                continue
-
-            if char in ['}', ']']:
-                self.tag = char
-                self.handle_end()
-                continue
-            if char in [',',':','EOF']:
-                # print('dele')
-                self.handle_delemeter(char)
-                continue
-            self.handle_data(char)
-
-        print(self.tree)
-        for i in self.tree:
-            if i == JsonList():
-                print(i.data)
-            # if i == JsonObject():
-            #     print(i.children,'jsonobject')
-            #     continue
-            # elif i == JsonDelimeter():
-            #     print(i.obj_type, 'dels')
-            #     continue
-            # else:
-            #     print(i.data, i.ended,'data')
-            #     continue
-        # print(f'text: {txt}, obj: {obj}, lst: {lst}', self.tree)
-
-
-
-    def handle_start(self):
-        # print('start',self.tag, self.data)
-        self.current = self.tag_objects.get(self.tag)()
-        # self.current.ended = False
-        self.tree.append(self.current)
-        # self.current._id = choice(['a','b','c'])
-
-    def handle_end(self):
-        self.data = ''
-        obj_type = self.current.obj_type
-        if obj_type == self.tag:
-            self.current.ended = True
-        else:
-            self.backtrack(self.tag)
-        self.current_str = False
-
-    def handle_delemeter(self, char):
-        self.current = self.tag_objects.get('deli')()
-        self.current.obj_type = char
-        self.tree.append(self.current)
-        
-        # print('delemeter')
-    def backtrack(self, obj_type):
-        for i in self.tree[:-1]:
-            if i.obj_type == obj_type:
-                i.ended = True
-
-    def handle_data(self, data):
-        self.data+=data
-        if self.tag == '"':
-            self.current.data = self.data
-        elif self.tag == '[':
-            self.current.data.append(self.data)
-
-p = JsonParser()
-p.loads(txt)
-# print(json.loads(txt))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    print(main(txt)[0] == json.loads(txt))
+    # print(json.loads(txt))
 
