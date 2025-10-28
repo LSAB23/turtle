@@ -1,7 +1,5 @@
 CAN_NOT_START_OR_END = [',', ':', ']','[', '{','}']
-# CAN_NOT_END = []
 def validate_object(data):
-    # print('validate object')
     data_dict = {}
     if not data:
         return data_dict
@@ -19,9 +17,11 @@ def validate_object(data):
                 raise Exception((f'Expected {_start}'))
             start = False
             cur_key = data[d-1]
-            exists = data_dict.get(cur_key)
-            if exists:
+            try:
+                data_dict[cur_key]
                 raise Exception((f'Key "{cur_key}" already exist'))
+            except KeyError:
+                pass
             data_dict[cur_key] = data[d+1]
 
         else:
@@ -35,7 +35,6 @@ def validate_object(data):
 
     
 def validate_list(data):
-    # print('validate list')
     data_list = []
     if not data:
         return data_list
