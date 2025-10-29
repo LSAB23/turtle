@@ -3,3 +3,4 @@ __pycache__/
 /virtenv
 *.pytest_*
 *.pytest
+*.json
