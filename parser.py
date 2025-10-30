@@ -45,10 +45,10 @@ def get_literals(txt, start, expect, change_to):
     for i in txt[start:]:
         if i.isspace():
             raise Exception((f'{expect} cannot contain spaces'))
-        if num > 4:
-            raise Exception((f'Expecting {expect} instead of {data}')) 
         if i in delimeter:
             break
+        if num > 4:
+            raise Exception((f'Expecting {expect} instead of {data}')) 
         num+=1
         data+=i
     if data != expect:
@@ -109,7 +109,9 @@ def get_number(txt, start):
             break
         data+=i
         num+=1
-    data = float(decimal.Decimal(data)) 
+    data = float(decimal.Decimal(data))
+    if data.is_integer():
+        data = int(data)
     return data, num
 
 

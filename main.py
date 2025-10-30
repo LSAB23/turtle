@@ -2,7 +2,7 @@ import json
 from parser import main
 import io
 
-def load(file: io.BytesIO):
+def load(file: io.FileIO):
     data = file.read()
     return loads(data) 
     
@@ -13,5 +13,3 @@ def loads(json_string:str):
     if len(data) > 1:
         raise Exception(('Extra data at the end of the file'))
     return data[0]
-
-
