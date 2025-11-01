@@ -1,4 +1,5 @@
 from validation import validate_object, validate_list
+from errors import JsonContainsSpace, JsonExpectError, JsonNotClosedError, JsonStringWasNotOpen, JsonWrongStringSymbol
 import decimal
 import io
 
@@ -9,7 +10,10 @@ def get_children(txt, start, operand, data, opening=None):
     
     if not opening:
         data = io.StringIO()
-        for i in txt[start+1:len(txt)]:
+        txt_len = len(txt)
+        if start+1 == txt_len:
+            raise JsonStringWasNotOpen(('" was never opened'))
+        for i in txt[start+1:txt_len]:
             num+=1
             if i == operand:
                 closed = True
@@ -35,7 +39,7 @@ def get_children(txt, start, operand, data, opening=None):
             data+=i
             
     if not closed:
-        raise Exception((f'{operand}  Not Closed {data}'))
+        raise JsonNotClosedError((f'{operand}  Not Closed {data}'))
     return data, num
 
 def get_literals(txt, start, expect, change_to):
@@ -44,23 +48,21 @@ def get_literals(txt, start, expect, change_to):
     delimeter = [',',':']
     for i in txt[start:]:
         if i.isspace():
-            raise Exception((f'{expect} cannot contain spaces'))
+            raise JsonContainsSpace((f'{expect} cannot contain spaces'))
         if i in delimeter:
             break
         if num > 4:
-            raise Exception((f'Expecting {expect} instead of {data}')) 
+            raise JsonExpectError((f'Expecting {expect} instead of {data}')) 
         num+=1
         data+=i
     if data != expect:
-        raise Exception((f'Expecting a literal {expect} not {data}'))
+        raise JsonExpectError((f'Expecting a literal {expect} not {data}'))
     data = change_to
     return data, num
 
 
 def get_string_data(txt, start):
     data = ''
-    if start+1 == len(txt):
-        return data, 1
     data, num = get_children(txt=txt, start=start, operand='"', data=data)
     return data,num
 
@@ -104,7 +106,7 @@ def get_number(txt, start):
     delimeter = [',',':']
     for i in txt[start:]:
         if i.isspace():
-            raise Exception(('Number cannot contain spaces'))
+            raise JsonContainsSpace(('Number cannot contain spaces'))
         if i in delimeter:
             break
         data+=i
@@ -152,7 +154,7 @@ def main(txt :str):
                 start+=1
                 continue
             elif char == "'":
-                raise Exception(("Cannot use ' "))
+                raise JsonWrongStringSymbol(("Cannot use ' "))
             elif char == 'n':
                 data, num = get_null(txt, start)
                 tokens.append(data)

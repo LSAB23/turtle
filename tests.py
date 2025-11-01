@@ -1,4 +1,5 @@
 from main import load, loads
+from errors import JsonBadStartTag, JsonContainsSpace, JsonDelimeterError, JsonExpectError,JsonKeyAlreadyExist, JsonNotClosedError, JsonStringWasNotOpen, JsonWrongStringSymbol
 import unittest
 import tempfile
 
@@ -63,6 +64,33 @@ class TestJson(unittest.TestCase):
         '''
         data = loads(json_text)
         self.assertEqual(data['string'], 'testing strings')
+    
+    def test_interger(self):
+        json_text = '''
+        {
+        "integer": 12345567
+        }
+        '''
+        data = loads(json_text)
+        self.assertEqual(data['integer'], 12345567)
+    
+    def test_decimals(self):
+        json_text = '''
+        {
+        "floats": 12345.567
+        }
+        '''
+        data = loads(json_text)
+        self.assertEqual(data['floats'], 12345.567)
+    
+    def test_e_in_numbers(self):
+        json_text = '''
+        {
+        "e": 1e10
+        }
+        '''
+        data = loads(json_text)
+        self.assertEqual(data['e'], 10000000000)
 
     def test_literals(self):
         json_text = '''
@@ -99,9 +127,80 @@ class TestJson(unittest.TestCase):
         self.assertEqual(data, expected)
 
         
-
-
 class TestJsonErrors(unittest.TestCase):
-    pass
+    def test_bad_start_tag(self):
+        json_text = '''{
+        4: "hello"
+        }
+        '''
+        self.assertRaises(JsonBadStartTag, loads, (json_text))
+    def test_literals_containing_spaces(self):
+        json_text = '''
+        {
+        "true": tru e:
+        }
+        '''
+        self.assertRaises(JsonContainsSpace ,loads, (json_text))
+
+    def test_numbers_containing_spaces(self):
+        json_text = '''
+        {
+        "number": 1 1
+        }
+        '''
+        self.assertRaises(JsonContainsSpace, loads, (json_text))
+    
+    def test_delimeter_error(self):
+        json_text = '''
+        {
+        "number" 11
+        }
+        '''
+        self.assertRaises(JsonDelimeterError, loads, (json_text))
+        json_text = '''{"list": ["hello" "world"]}'''
+        self.assertRaises(JsonDelimeterError, loads, (json_text))
+
+    def test_expect_errors(self):
+        json_text = '''
+        {
+        "null": "hello",
+        }
+        '''
+        self.assertRaises(JsonExpectError, loads, (json_text))
+    
+    def test_duplicate_keys(self):
+        json_text = '''
+        {
+        "onekey": "hello",
+        "onekey": "hello"
+        }
+        '''
+        self.assertRaises(JsonKeyAlreadyExist, loads, (json_text))
+        
+    def test_not_closed(self):
+        json_text = '''
+        {
+        "hello": "world",
+        
+        '''
+        self.assertRaises(JsonNotClosedError, loads, (json_text))
+    
+    def test_string_not_open(self):
+        json_text = '''
+        {
+        "hello": world"
+        }
+        '''
+        self.assertRaises(JsonStringWasNotOpen, loads, (json_text))
+    
+    def test_single_quotes(self):
+        json_text = '''
+        {
+        "hello": 'world'
+        }
+        '''
+        self.assertRaises(JsonWrongStringSymbol, loads, (json_text))
+        
+
 if __name__ == '__main__':
     unittest.main()

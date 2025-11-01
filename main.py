@@ -1,4 +1,3 @@
-import json
 from parser import main
 import io
 
@@ -13,3 +12,11 @@ def loads(json_string:str):
     if len(data) > 1:
         raise Exception(('Extra data at the end of the file'))
     return data[0]
+
+if __name__ == '__main__':
+    txt = '''
+    {
+    "hello" : "world"
+    }
+    '''
+    print(loads(txt))
